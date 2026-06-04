@@ -53,6 +53,20 @@ class PackageBookingCreateView(
         permissions.AllowAny
     ]
 
+    def create(self, request, *args, **kwargs):
+        try:
+            return super().create(request, *args, **kwargs)
+        except Exception as e:
+            error_msg = str(e)
+            if 'event' in error_msg.lower():
+                return Response(
+                    {
+                        'detail': 'The selected event no longer exists. Please go back to the events page and select a valid event.'
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            raise
+
     def perform_create(
         self,
         serializer

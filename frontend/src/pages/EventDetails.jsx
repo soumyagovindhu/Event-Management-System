@@ -253,6 +253,7 @@ export default function EventDetails() {
   const [event, setEvent] = useState(
     sampleEvents.find((item) => item.id === eventId) ?? null
   )
+  const [isEventFromAPI, setIsEventFromAPI] = useState(false)
 
   const normalizeEvent = (data) => {
     if (data.pricing?.length) {
@@ -280,10 +281,12 @@ export default function EventDetails() {
       try {
         const response = await API.get(`events/${id}/`)
         setEvent(normalizeEvent(response.data))
+        setIsEventFromAPI(true)
       } catch (error) {
-        console.error(error)
+        console.error('Failed to fetch event from API:', error)
         const fallback = sampleEvents.find((item) => item.id === eventId)
         setEvent(fallback ?? null)
+        setIsEventFromAPI(false)
       }
     }
 
@@ -409,6 +412,12 @@ export default function EventDetails() {
     setDateError('')
     setConfirmError('')
 
+    // Check if event is from API
+    if (!isEventFromAPI) {
+      setConfirmError('This event is no longer available. Please go back to the events page and select a valid event. If the event appears but cannot be booked, the backend database may not be populated. Please contact support.')
+      return
+    }
+
     const dateValidation = validateBookingDate(eventDate)
     if (dateValidation) {
       setDateError(dateValidation)
@@ -434,6 +443,14 @@ export default function EventDetails() {
       navigate(`/booking-success/${response.data.id}`)
     } catch (err) {
       const data = err.response?.data
+      
+      // Debug logging
+      console.error('Booking creation error:', {
+        status: err.response?.status,
+        data: data,
+        fullError: err.message,
+      })
+      
       const raw =
         data?.detail ||
         data?.booking_date?.[0] ||
@@ -802,10 +819,18 @@ export default function EventDetails() {
             <p className="mt-4 text-sm font-medium text-red-600">{confirmError}</p>
           )}
 
+          {!isEventFromAPI && (
+            <div className="mt-4 rounded-lg border-l-4 border-red-500 bg-red-50 p-4">
+              <p className="text-sm font-medium text-red-800">
+                ⚠️ Warning: This event data could not be verified. Please refresh the page or contact support if the issue persists.
+              </p>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleConfirmPackage}
-            disabled={packageItems.length === 0 || confirmLoading}
+            disabled={packageItems.length === 0 || confirmLoading || !isEventFromAPI}
             className="btn-3d mt-8 w-full rounded-full bg-[#8b5e34] px-6 py-3 text-base text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {confirmLoading ? 'Saving Package...' : 'Confirm Package'}

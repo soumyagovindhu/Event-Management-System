@@ -227,6 +227,15 @@ class PackageBookingCreateSerializer(
             'advance_amount',
         ]
 
+    # EVENT VALIDATION
+
+    def validate_event(self, value):
+        if not value:
+            raise serializers.ValidationError(
+                'Event is required. Please select a valid event and refresh the page.'
+            )
+        return value
+
     # DATE
 
     def validate_booking_date(self, value):
